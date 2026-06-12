@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mido Store</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial;}
+body{background:#000;color:white;direction:rtl;}
+
+#loginPage{height:100vh;display:flex;justify-content:center;align-items:center;}
+.loginBox{background:#111;padding:35px;width:330px;border-radius:25px;text-align:center;}
+.logo{font-size:55px;font-weight:bold;background:linear-gradient(90deg,red,orange,yellow,green,blue,purple,pink);background-size:500%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:move 6s linear infinite;}
+@keyframes move{100%{background-position:500%;}}
+input{width:100%;padding:14px;margin-top:12px;border:2px solid pink;border-radius:15px;background:#222;color:white;}
+.loginBtn{width:100%;padding:15px;margin-top:15px;background:#ff4fa0;color:white;border:none;border-radius:15px;cursor:pointer;font-size:16px;}
+#store{display:none;}
+header{padding:25px;text-align:center;}
+.cart{display:inline-block;padding:12px;background:#111;border-radius:15px;margin-top:15px;}
+.offer{margin:20px;background:#ff4fa0;padding:18px;text-align:center;border-radius:20px;font-size:24px;}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;padding:25px;}
+.card{background:#111;border:4px solid pink;border-radius:20px;overflow:hidden;}
+.card img{width:100%;height:280px;object-fit:cover;}
+.info{padding:15px;text-align:center;}
+.price{color:yellow;font-size:30px;font-weight:900;}
+.buy{width:100%;padding:12px;background:#ff4fa0;color:white;border:none;border-radius:12px;margin-top:10px;cursor:pointer;font-size:15px;}
+.whatsapp{display:block;margin:40px;background:#25D366;color:white;padding:20px;text-align:center;border-radius:20px;text-decoration:none;}
+
+/* ===== CHATBOT ===== */
+#chatBtn{
+  position:fixed;bottom:30px;left:30px;
+  width:60px;height:60px;border-radius:50%;
+  background:linear-gradient(135deg,#ff4fa0,#c0007a);
+  border:none;cursor:pointer;font-size:28px;
+  box-shadow:0 4px 20px rgba(255,79,160,0.5);
+  z-index:1000;transition:transform 0.2s;
+}
+#chatBtn:hover{transform:scale(1.1);}
+
+#chatWindow{
+  position:fixed;bottom:105px;left:30px;
+  width:340px;height:500px;
+  background:#111;border:2px solid #ff4fa0;
+  border-radius:20px;display:none;flex-direction:column;
+  z-index:1000;overflow:hidden;
+  box-shadow:0 8px 40px rgba(255,79,160,0.3);
+}
+#chatHeader{
+  background:linear-gradient(135deg,#ff4fa0,#c0007a);
+  padding:15px 18px;display:flex;align-items:center;gap:10px;
+}
+#chatHeader .avatar{font-size:24px;}
+#chatHeader .title{font-weight:bold;font-size:15px;}
+#chatHeader .subtitle{font-size:11px;opacity:0.85;}
+#chatHeader .closeBtn{margin-right:auto;background:none;border:none;color:white;font-size:20px;cursor:pointer;line-height:1;}
+
+#messages{
+  flex:1;overflow-y:auto;padding:15px;
+  display:flex;flex-direction:column;gap:10px;
+}
+#messages::-webkit-scrollbar{width:4px;}
+#messages::-webkit-scrollbar-thumb{background:#ff4fa0;border-radius:4px;}
+
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.6;word-break:break-word;}
+.msg.bot{background:#222;align-self:flex-start;border-bottom-right-radius:4px;}
+.msg.user{background:#ff4fa0;align-self:flex-end;border-bottom-left-radius:4px;}
+.msg.typing{background:#222;align-self:flex-start;padding:14px 18px;}
+.dot{display:inline-block;width:7px;height:7px;background:#ff4fa0;border-radius:50%;margin:0 2px;animation:bounce 1.2s infinite;}
+.dot:nth-child(2){animation-delay:.2s;}
+.dot:nth-child(3){animation-delay:.4s;}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-6px);}}
+
+/* بطاقات المنتج داخل الشات */
+.chat-product-card{
+  background:#1a1a1a;border:2px solid #ff4fa0;
+  border-radius:14px;overflow:hidden;margin:4px 0;
+  max-width:260px;align-self:flex-start;
+}
+.chat-product-card img{width:100%;height:150px;object-fit:cover;display:block;}
+.chat-product-info{padding:10px;text-align:center;}
+.chat-product-price{color:yellow;font-size:20px;font-weight:900;}
+.chat-product-name{font-size:13px;margin-bottom:6px;color:#ddd;}
+.chat-product-btn{
+  width:100%;padding:8px;background:#ff4fa0;color:white;
+  border:none;border-radius:8px;cursor:pointer;font-size:13px;margin-top:6px;
+}
+
+/* أزرار الاقتراح السريع */
+.quick-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-self:flex-start;max-width:100%;}
+.quick-btn{
+  background:#1a1a1a;border:1px solid #ff4fa0;color:#ff4fa0;
+  border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;
+  transition:all 0.2s;white-space:nowrap;
+}
+.quick-btn:hover{background:#ff4fa0;color:white;}
+
+#chatInputArea{
+  padding:12px;display:flex;gap:8px;
+  border-top:1px solid #222;
+}
+#chatInput{
+  flex:1;background:#222;border:1px solid #333;color:white;
+  border-radius:12px;padding:10px 14px;font-size:14px;outline:none;
+  direction:rtl;
+}
+#chatInput:focus{border-color:#ff4fa0;}
+#sendBtn{
+  background:#ff4fa0;border:none;color:white;
+  border-radius:12px;padding:10px 14px;cursor:pointer;font-size:18px;
+  transition:background 0.2s;
+}
+#sendBtn:hover{background:#c0007a;}
+</style>
+</head>
+<body>
+
+<div id="loginPage">
+  <div class="loginBox">
+    <div class="logo">Mido Store</div>
+    <input id="name" placeholder="اسمك">
+    <input id="phone" placeholder="رقم الهاتف">
+    <button class="loginBtn" onclick="login()">تسجيل الدخول</button>
+  </div>
+</div>
+
+<div id="store">
+  <header>
+    <div class="logo">Mido Store</div>
+    <div class="cart">🛒 السلة: <span id="count">0</span></div>
+  </header>
+  <div class="offer">🔥 العروض متوفرة لفترة قصيرة 🔥</div>
+  <div class="products" id="products"></div>
+  <a class="whatsapp" href="https://wa.me/201004689385">🟢 اضغط للتواصل واتساب</a>
+</div>
+
+<!-- CHATBOT -->
+<button id="chatBtn" onclick="toggleChat()">💬</button>
+
+<div id="chatWindow">
+  <div id="chatHeader">
+    <span class="avatar">🤖</span>
+    <div>
+      <div class="title">مساعد Mido Store</div>
+      <div class="subtitle">دائماً هنا للمساعدة ✨</div>
+    </div>
+    <button class="closeBtn" onclick="toggleChat()">✕</button>
+  </div>
+  <div id="messages"></div>
+  <div id="chatInputArea">
+    <button id="sendBtn" onclick="sendMessage()">➤</button>
+    <input id="chatInput" placeholder="اكتب سؤالك هنا..." onkeydown="if(event.key==='Enter')sendMessage()">
+  </div>
+</div>
+
+<script>
+// ===== بيانات المتجر الفعلية =====
+const storeProducts = [
+  {id:1,  name:"طقم أطفال كاجوال",       price:500,  img:"https://i.ibb.co/h633p64/IMG.png"},
+  {id:2,  name:"فستان أطفال بناتي",       price:550,  img:"https://i.ibb.co/MDHqLgzp/IMG.png"},
+  {id:3,  name:"بدلة رياضية أطفال",       price:600,  img:"https://i.ibb.co/3y8C0hmc/IMG.jpg"},
+  {id:4,  name:"طقم تي شيرت وبنطلون",    price:650,  img:"https://i.ibb.co/Fbfs5gsL/file-00000000256072438d858149e174b81f.png"},
+  {id:5,  name:"فستان سهرة أطفال",        price:700,  img:"https://i.ibb.co/2YC8KVyt/IMG.jpg"},
+  {id:6,  name:"بيجامة أطفال مطبوعة",    price:750,  img:"https://i.ibb.co/23YJckGL/IMG.jpg"},
+  {id:7,  name:"طقم جينز وقميص",         price:800,  img:"https://i.ibb.co/vvmQmrhn/IMG.jpg"},
+  {id:8,  name:"فستان قطن ملون",          price:850,  img:"https://i.ibb.co/prPY8SVc/IMG.jpg"},
+  {id:9,  name:"بدلة رسمية أطفال",        price:900,  img:"https://i.ibb.co/LGTFczs/IMG.jpg"},
+  {id:10, name:"طقم صيفي خفيف",          price:950,  img:"https://i.ibb.co/fYkYZrLH/IMG.jpg"},
+  {id:11, name:"معطف شتوي أطفال",        price:1000, img:"https://i.ibb.co/C5kkD7CP/FB-IMG-1781109197598.jpg"},
+  {id:12, name:"طقم تطريز فاخر",         price:1050, img:"https://i.ibb.co/mVpMTYrP/FB-IMG-1781109336079.jpg"},
+  {id:13, name:"فستان أميرة مطرز",       price:1100, img:"https://i.ibb.co/hJYyyXgb/FB-IMG-1781109192459.jpg"},
+  {id:14, name:"بدلة حفلات فاخرة",       price:1150, img:"https://i.ibb.co/Q3F57FHF/FB-IMG-1781109354783.jpg"},
+  {id:15, name:"طقم عيد فاخر",           price:1180, img:"https://i.ibb.co/gMCJX3pd/FB-IMG-1781109195066.jpg"},
+  {id:16, name:"كولكشن بريميوم مميز",    price:1200, img:"https://i.ibb.co/hRvsMyR8/IMG.jpg"}
+];
+
+const storeOffers = [
+  "🎁 اشترِ 3 قطع واحصل على خصم 15% على الإجمالي",
+  "🚀 شحن مجاني عند الشراء بـ 1500$ أو أكثر",
+  "🔥 المنتجات 500$→700$ بخصم 10% لفترة محدودة",
+  "👶 5 قطع بسعر خاص 2500$ بدلاً من 3000$",
+  "💝 هدية مجانية مع كل طلب فوق 800$"
+];
+
+// ===== STORE LOGIC =====
+function login(){
+  let n=document.getElementById("name").value;
+  let p=document.getElementById("phone").value;
+  if(n && p){
+    document.getElementById("loginPage").style.display="none";
+    document.getElementById("store").style.display="block";
+    userName = n;
+  } else {
+    alert("ادخل الاسم ورقم الهاتف");
+  }
+}
+
+let html="";
+for(let i=0;i<16;i++){
+  html+=`<div class="card"><img src="${storeProducts[i].img}"><div class="info"><h3>${storeProducts[i].name}</h3><div class="price">${storeProducts[i].price}$</div><button class="buy" onclick="add()">أضف للسلة</button></div></div>`;
+}
+document.getElementById("products").innerHTML=html;
+let cart=0;
+function add(){cart++;document.getElementById("count").innerHTML=cart;}
+
+// ===== CHATBOT LOGIC =====
+let chatOpen = false;
+let userName = "زبون";
+let firstOpen = true;
+
+function toggleChat(){
+  chatOpen = !chatOpen;
+  const win = document.getElementById("chatWindow");
+  win.style.display = chatOpen ? "flex" : "none";
+  if(chatOpen && firstOpen){
+    firstOpen = false;
+    setTimeout(()=>{
+      addBotMessage(`أهلاً وسهلاً! 👋 أنا مساعد Mido Store.\nعندي كل تفاصيل المنتجات والأسعار الفعلية 🛍️\n\nكيف أساعدك؟`);
+      addQuickButtons([
+        "🛍️ اعرض المنتجات",
+        "💰 الأسعار الرخيصة",
+        "🔥 العروض",
+        "👑 أغلى المنتجات"
+      ]);
+    }, 300);
+  }
+}
+
+function addBotMessage(text){
+  const msgs = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "msg bot";
+  div.style.whiteSpace = "pre-line";
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addBotHTML(htmlContent){
+  const msgs = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "msg bot";
+  div.style.whiteSpace = "pre-line";
+  div.innerHTML = htmlContent;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addUserMessage(text){
+  const msgs = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "msg user";
+  div.textContent = text;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addProductCards(products){
+  const msgs = document.getElementById("messages");
+  products.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "chat-product-card";
+    card.innerHTML = `
+      <img src="${p.img}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/260x150?text=صورة'">
+      <div class="chat-product-info">
+        <div class="chat-product-name">${p.name}</div>
+        <div class="chat-product-price">${p.price}$</div>
+        <button class="chat-product-btn" onclick="window.open('https://wa.me/201004689385?text=أريد طلب: ${encodeURIComponent(p.name)} بسعر ${p.price}$','_blank')">📲 اطلب الآن واتساب</button>
+      </div>`;
+    msgs.appendChild(card);
+  });
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addQuickButtons(labels){
+  const msgs = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "quick-btns";
+  labels.forEach(label => {
+    const btn = document.createElement("button");
+    btn.className = "quick-btn";
+    btn.textContent = label;
+    btn.onclick = () => {
+      document.getElementById("chatInput").value = label;
+      sendMessage();
+    };
+    div.appendChild(btn);
+  });
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping(){
+  const msgs = document.getElementById("messages");
+  const div = document.createElement("div");
+  div.className = "msg typing";
+  div.id = "typingIndicator";
+  div.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping(){
+  const t = document.getElementById("typingIndicator");
+  if(t) t.remove();
+}
+
+// ===== منطق الردود الذكي =====
+function getBotReply(text){
+  const t = text.toLowerCase();
+
+  // عرض كل المنتجات
+  if(t.includes("اعرض") || t.includes("كل") || t.includes("المنتجات") || t.includes("عندك إيه") || t.includes("عندك ايه") || t.includes("موجود")){
+    return {
+      msg: `🛍️ كل منتجاتنا (${storeProducts.length} منتج):\nمن 500$ وحتى 1200$ — تحت كل بطاقة زر للطلب الفوري! 👇`,
+      products: storeProducts,
+      quick: ["🔥 العروض", "💰 تحت 700$", "📲 تواصل واتساب"]
+    };
+  }
+
+  // الأسعار الرخيصة / ميزانية منخفضة
+  if(t.includes("رخيص") || t.includes("اقل") || t.includes("أقل") || t.includes("اقتصاد") || t.includes("700") || t.includes("600") || t.includes("500") || t.includes("تحت")){
+    const cheap = storeProducts.filter(p => p.price <= 700);
+    const saved = cheap.reduce((s,p) => s + Math.round(p.price * 0.10), 0);
+    return {
+      msg: `💰 المنتجات تحت 700$ (${cheap.length} منتجات):\n🔥 عرض خاص: خصم 10% على هذه الفئة!\nتوفير يصل لـ ${saved}$ على مجموع الشراء 👇`,
+      products: cheap,
+      quick: ["🎁 عرض 3 قطع", "📲 تواصل واتساب"]
+    };
+  }
+
+  // أغلى المنتجات / فاخر / بريميوم
+  if(t.includes("أغلى") || t.includes("اغلى") || t.includes("فاخر") || t.includes("بريميوم") || t.includes("1000") || t.includes("1100") || t.includes("1200")){
+    const premium = storeProducts.filter(p => p.price >= 1000);
+    return {
+      msg: `👑 كولكشن البريميوم الفاخر (${premium.length} منتجات):\nجودة عالية وتصاميم مميزة 💎\n💝 هدية مجانية مع كل طلب فوق 800$! 👇`,
+      products: premium,
+      quick: ["🎁 عرض 3 قطع", "📲 تواصل واتساب"]
+    };
+  }
+
+  // العروض
+  if(t.includes("عرض") || t.includes("خصم") || t.includes("تخفيض") || t.includes("توفير")){
+    const offersText = storeOffers.join("\n");
+    return {
+      msg: `🔥 عروضنا الحالية:\n\n${offersText}\n\nأي عرض يهمك؟ 👇`,
+      products: [],
+      quick: ["🎁 عرض 3 قطع - وفّر 15%", "👶 باقة 5 قطع 2500$", "🛍️ اعرض المنتجات"]
+    };
+  }
+
+  // عرض 3 قطع
+  if(t.includes("3 قطع") || t.includes("ثلاث") || t.includes("15%") || t.includes("باقة")){
+    const sample = storeProducts.slice(0,3);
+    const total = sample.reduce((s,p)=>s+p.price, 0);
+    const disc = Math.round(total * 0.15);
+    return {
+      msg: `🎁 عرض الباقة — اشترِ 3 قطع بخصم 15%!\n\nمثال: هذه الـ 3 منتجات:\nالسعر الأصلي: ${total}$\nالخصم 15%: ${disc}-\nالسعر النهائي: ${total-disc}$ فقط! 🎉\n\nتواصل معنا لتختار قطعك 👇`,
+      products: sample,
+      quick: ["📲 تواصل واتساب", "🛍️ اعرض كل المنتجات"]
+    };
+  }
+
+  // باقة 5 قطع
+  if(t.includes("5 قطع") || t.includes("خمس") || t.includes("2500")){
+    const sample = storeProducts.slice(0,5);
+    return {
+      msg: `👶 باقة الأطفال الكاملة!\n5 قطع بسعر 2500$ بدلاً من 3000$\n💰 توفير 500$ فوري! 🎉\n\nاختر أي 5 منتجات من المتجر 👇`,
+      products: sample,
+      quick: ["📲 اطلب الباقة الآن", "🛍️ اعرض كل المنتجات"]
+    };
+  }
+
+  // شحن مجاني
+  if(t.includes("شحن") || t.includes("توصيل") || t.includes("1500")){
+    return {
+      msg: `🚀 الشحن مجاني عند الشراء بـ 1500$ أو أكثر!\n\nمثلاً: اشترِ أي منتجين فوق 750$ وهتاخد الشحن مجاناً 🎉\n\nمنتجاتنا فوق 750$: 👇`,
+      products: storeProducts.filter(p => p.price >= 750),
+      quick: ["📲 تواصل واتساب", "🔥 العروض الأخرى"]
+    };
+  }
+
+  // هدية / فوق 800
+  if(t.includes("هدية") || t.includes("800") || t.includes("مفاجأة")){
+    const over800 = storeProducts.filter(p => p.price > 800);
+    return {
+      msg: `💝 هدية مجانية مع كل طلب فوق 800$!\n\nكل المنتجات دي جاية معاها هدية مفاجأة 🎁👇`,
+      products: over800,
+      quick: ["📲 اطلب وخد الهدية", "🔥 العروض الأخرى"]
+    };
+  }
+
+  // سعر محدد
+  const numMatch = text.match(/\d+/);
+  if(numMatch){
+    const budget = parseInt(numMatch[0]);
+    if(budget >= 100 && budget <= 2000){
+      const fits = storeProducts.filter(p => p.price <= budget);
+      if(fits.length > 0){
+        return {
+          msg: `💰 المنتجات المناسبة لميزانية ${budget}$ (${fits.length} منتجات): 👇`,
+          products: fits.slice(-4),
+          quick: ["🎁 عرض 3 قطع", "📲 تواصل واتساب"]
+        };
+      }
+    }
+  }
+
+  // سلام / ترحيب
+  if(t.includes("سلام") || t.includes("هلا") || t.includes("مرحبا") || t.includes("هاي") || t.includes("أهلا") || t.includes("اهلا")){
+    return {
+      msg: `وعليكم السلام! 😊\nأهلاً بيك في Mido Store 🛍️\nعندنا أحدث ملابس الأطفال بأفضل الأسعار!\n\nإيه اللي يهمك؟ 👇`,
+      products: [],
+      quick: ["🛍️ اعرض المنتجات", "🔥 العروض", "💰 الأسعار الرخيصة"]
+    };
+  }
+
+  // تواصل / واتساب
+  if(t.includes("واتساب") || t.includes("تواصل") || t.includes("اتصال") || t.includes("تليفون")){
+    return {
+      msg: `📲 تواصل معنا مباشرة:\n\n✅ واتساب: +201004689385\n\nاضغط الزر تحت للتواصل الفوري 👇`,
+      products: [],
+      quick: [],
+      waLink: true
+    };
+  }
+
+  // شكراً
+  if(t.includes("شكر") || t.includes("تسلم") || t.includes("ممتاز")){
+    return {
+      msg: `العفو! 😊 يسعدنا خدمتك دايماً\nلو محتاج أي حاجة تاني انا هنا 🌟`,
+      products: [],
+      quick: ["🛍️ اعرض المنتجات", "📲 تواصل واتساب"]
+    };
+  }
+
+  // رد افتراضي
+  return {
+    msg: `💬 ممكن أساعدك في:\n• مشاهدة المنتجات والأسعار\n• معرفة العروض والخصومات\n• إيجاد منتج بميزانيتك\n• التواصل للطلب\n\nاختار من الأزرار 👇`,
+    products: [],
+    quick: ["🛍️ اعرض المنتجات", "🔥 العروض", "💰 الأسعار الرخيصة", "📲 تواصل واتساب"]
+  };
+}
+
+function sendMessage(){
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if(!text) return;
+  input.value = "";
+  addUserMessage(text);
+  showTyping();
+
+  setTimeout(()=>{
+    removeTyping();
+    const reply = getBotReply(text);
+    addBotMessage(reply.msg);
+    if(reply.waLink){
+      const msgs = document.getElementById("messages");
+      const link = document.createElement("a");
+      link.href = "https://wa.me/201004689385";
+      link.target = "_blank";
+      link.style.cssText = "display:block;background:#25D366;color:white;padding:10px;text-align:center;border-radius:10px;text-decoration:none;margin:4px 0;font-size:14px;";
+      link.textContent = "🟢 فتح واتساب الآن";
+      msgs.appendChild(link);
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+    if(reply.products && reply.products.length > 0){
+      addProductCards(reply.products);
+    }
+    if(reply.quick && reply.quick.length > 0){
+      addQuickButtons(reply.quick);
+    }
+  }, 700);
+}
+</script>
+</body>
+</html>
